@@ -90,6 +90,7 @@ namespace hamr{
       extern double H_fall_time;  /// Fall time in trapezoidal time profile of external field
       extern double NPS;  /// NFT to pole spacing
       extern double track_padding;  ///spacing between edges of the system in y-direction and track(s)
+      extern double lead_in_length; ///distance in x from the start of the system to the start of the first bit of each track
       extern std::vector<int> track_order; /// tracks (counted from 0) in the order they are written
       extern bool save_track_states; /// spin snapshot and checkpoint copy at the end of each track
       extern std::vector<int> bit_sequence;  /// vector to store bits
@@ -117,9 +118,10 @@ namespace hamr{
       //-----------------------------------------------------------------------------
       extern bool resume_state_loaded;
       extern double resume_head_position_x;
+      extern double resume_lead_in_length;
       extern double resume_H_applied;
       extern uint64_t resume_steps;
-      void skip_simulated_step();
+      void skip_simulated_step(const double dx);
       void save_track_state(const int track);
 
       //-----------------------------------------------------------------------------

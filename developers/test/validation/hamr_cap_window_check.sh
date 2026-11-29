@@ -31,7 +31,10 @@
 #      WINDOW_OPTS (quoted input lines, e.g. '"hamr:active-window-field-box =
 #      false"') the window runs of this stage use those options as well; with
 #      STATS_WIDTH (nm, default 8) its film is that wide, with the track in the
-#      middle, so that grains beside the track are warmed but not written
+#      middle, so that grains beside the track are warmed but not written; on a
+#      wide film the window freezes parts of the cap early, so the system must
+#      be in equilibrium first: STATS_EQUILIBRATION steps (default 5000; the
+#      cap takes about 25 ps to relax from the uniform start, use 30000)
 #
 #    developers/test/validation/hamr_cap_window_check.sh [vampire binary]
 #
@@ -54,6 +57,7 @@ mpi=""
 mgpu=0
 window_opts=${WINDOW_OPTS:-}
 stats_width=${STATS_WIDTH:-8}
+stats_equilibration=${STATS_EQUILIBRATION:-5000}
 case $(basename "$exe") in *multigpu*) mgpu=1;; esac
 here=$(dirname "$(realpath "$0")")
 if [ -n "${WORK:-}" ]; then
@@ -170,7 +174,7 @@ EOF
 # 4. statistics
 if [ "$seeds" -ge 1 ]; then
    for s in $(seq 1 "$seeds"); do
-      centre="\"hamr:track-padding = $(( (stats_width - 8) / 2 )) !nm\""
+      centre="\"hamr:track-padding = $(( (stats_width - 8) / 2 )) !nm\" \"sim:equilibration-time-steps = $stats_equilibration\""
       echo "width=$stats_width run off-$s 100 $s $centre"
       echo "width=$stats_width run window-$s 100 $s $centre hamr:active-window $window_opts"
    done | xargs -d '\n' -P "$jobs" -I{} bash -c '{}'
