@@ -8,6 +8,7 @@
 //------------------------------------------------------------------------------
 
 // C++ standard library headers
+#include <cmath>
 #include <iostream>
 #include <math.h>   // for round() function
 #include <sstream>
@@ -51,8 +52,10 @@ namespace hamr{
       const uint64_t NPS_time   = int(round((NPS/speed)/mp::dt_SI)); // time to cover extra sweeping due to NPS
       const uint64_t bit_time   = int(round((BL/speed)/mp::dt_SI));
       const uint64_t extra_time = int(round(((BL*0.5)/speed)/mp::dt_SI)) + NPS_time;  // time to sweep across half of bit size necessary to cover initial distance of head from track
+      // the head also crosses hamr:lead-in-length with the field off before the first bit of each track
+      const uint64_t lead_in_time = extra_time + uint64_t(round((hamr::internal::lead_in_length/speed)/mp::dt_SI));
       const uint64_t track_time = n_bits_per_track*bit_time;
-      const uint64_t total_track_time = track_time + extra_time*2;
+      const uint64_t total_track_time = track_time + lead_in_time + extra_time;
       const uint64_t total_time = n_tracks * total_track_time;
       const uint64_t final_time = int(1.0e-11/mp::dt_SI);  // Integrate for an extra ps to allow all regions to equilibrate to Tmin
       const uint64_t rise_time = int(round(hamr::internal::H_rise_time/mp::dt_SI));
@@ -75,6 +78,10 @@ namespace hamr{
       // Print to screen hamr writing setup parameters
       std::cout << " Head velocity: " << hamr::internal::head_speed*1e-10 << " m/s" << std::endl;
       std::cout << " Time per bit: " << bit_time*mp::dt_SI << " s" << std::endl;
+      if(hamr::internal::lead_in_length > 0.0){
+         std::cout << " Lead-in before the first bit of each track: " << hamr::internal::lead_in_length*0.1 << " nm" << std::endl;
+         zlog << zTs() << "Lead-in before the first bit of each track: " << hamr::internal::lead_in_length*0.1 << " nm" << std::endl;
+      }
       // Check that field ramp time < bit time
       if(rise_time+fall_time >= bit_time){
          std::ostringstream message;
@@ -87,6 +94,12 @@ namespace hamr{
       if(sim::load_checkpoint_flag && sim::load_checkpoint_continue_flag && sim::time > sim::equilibration_time){
          if(!hamr::internal::resume_state_loaded){
             err::fatal("Error - the checkpoint file contains no HAMR head state (written by an older version), so the HAMR simulation cannot be continued.");
+         }
+         if(std::abs(hamr::internal::resume_lead_in_length - hamr::internal::lead_in_length) > 1.0e-6){
+            std::ostringstream message;
+            message << "Error - the checkpoint was written by a simulation with hamr:lead-in-length = " << hamr::internal::resume_lead_in_length*0.1
+                    << " nm, but this input gives " << hamr::internal::lead_in_length*0.1 << " nm: a HAMR simulation is continued with the lead-in it started with.";
+            err::fatal(message.str());
          }
          // Skips every step that was already simulated prior to the checkpoint, continuing simulation from that point onwards
          hamr::internal::resume_steps = sim::time - sim::equilibration_time;
@@ -120,10 +133,10 @@ namespace hamr{
          //-----------------------------------------//
          // Decleare integer time step within track
          uint64_t tmp_track_time = 0;
-         while(tmp_track_time < extra_time){
+         while(tmp_track_time < lead_in_time){
 
             // step already simulated before the checkpoint this simulation continues from
-            if(hamr::internal::resume_steps > 0) hamr::internal::skip_simulated_step();
+            if(hamr::internal::resume_steps > 0) hamr::internal::skip_simulated_step(Deltax);
             else{
                track_simulated = true;
 
@@ -149,14 +162,14 @@ namespace hamr{
          // Enter in track => within bits
          //-----------------------------------------//
          // tmp_track_time already includes the lead-in, so every bit of the track is written
-         while(tmp_track_time < extra_time + track_time){
+         while(tmp_track_time < lead_in_time + track_time){
 
             // Decleare integer time step within bit
             uint64_t tmp_bit_time = 0;
             while(tmp_bit_time < bit_time){
 
                // step already simulated before the checkpoint this simulation continues from
-               if(hamr::internal::resume_steps > 0) hamr::internal::skip_simulated_step();
+               if(hamr::internal::resume_steps > 0) hamr::internal::skip_simulated_step(Deltax);
                else{
                   track_simulated = true;
 
@@ -200,7 +213,7 @@ namespace hamr{
          while(tmp_track_time < total_track_time){
 
             // step already simulated before the checkpoint this simulation continues from
-            if(hamr::internal::resume_steps > 0) hamr::internal::skip_simulated_step();
+            if(hamr::internal::resume_steps > 0) hamr::internal::skip_simulated_step(Deltax);
             else{
                track_simulated = true;
 

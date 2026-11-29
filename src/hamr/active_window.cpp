@@ -435,11 +435,17 @@ namespace hamr{
       }
 
       void load_window_state(std::istream& chkfile){
+         const std::streampos start = chkfile.tellg();
          uint64_t magic = 0;
          uint64_t num_grains = 0;
          chkfile.read(reinterpret_cast<char*>(&magic), sizeof(uint64_t));
          chkfile.read(reinterpret_cast<char*>(&num_grains), sizeof(uint64_t));
-         if(!chkfile || magic != window_state_magic) return;
+         // no window state: leave the file where it was, for what follows it
+         if(!chkfile || magic != window_state_magic){
+            chkfile.clear();
+            chkfile.seekg(start);
+            return;
+         }
          std::vector<uint64_t> cool_steps(num_grains);
          chkfile.read(reinterpret_cast<char*>(cool_steps.data()), sizeof(uint64_t)*num_grains);
          if(chkfile) resume_grain_cool_steps.swap(cool_steps);

@@ -145,6 +145,16 @@ namespace hamr{
          return true;
       }
       //--------------------------------------------------------------------
+      test="lead-in-length";
+      if(word==test){
+         double f = atof(value.c_str());
+         // Test for valid range
+         vin::check_for_valid_value(f, word, line, prefix, unit, "length", 0.0, 1.0e7,"input","0 - 1 millimetre");
+         hamr::internal::lead_in_length = f;
+         hamr::internal::enabled = true;
+         return true;
+      }
+      //--------------------------------------------------------------------
       test="track-order";
       if(word==test){
          // tracks numbered from 1 in the input, stored from 0; checked against the number of tracks in initialize()

@@ -96,7 +96,14 @@ namespace hamr{
 
       // Calculate max number of allowed tracks and bits-per-track in the system
       hamr::internal::num_tracks = int(floor((hamr::internal::system_dimensions_y - 1.0 - 2.0*hamr::internal::track_padding)/(hamr::internal::track_size)));
-      hamr::internal::bits_per_track = int(floor((hamr::internal::system_dimensions_x - 1.0)/hamr::internal::bit_size));
+      // bits start hamr:lead-in-length from the start of the system and fill the length left
+      hamr::internal::bits_per_track = int(floor((hamr::internal::system_dimensions_x - 1.0 - hamr::internal::lead_in_length)/hamr::internal::bit_size));
+      if(hamr::internal::lead_in_length > 0.0 && hamr::internal::bits_per_track < 1){
+         std::ostringstream message;
+         message << "Error - hamr:lead-in-length " << hamr::internal::lead_in_length*0.1 << " nm leaves no room for a bit of hamr:bit-size "
+                 << hamr::internal::bit_size*0.1 << " nm in the system, " << hamr::internal::system_dimensions_x*0.1 << " nm long in x.";
+         err::fatal(message.str());
+      }
 
       // If number of tracks determined by the requested number of bits is less than the maximum number of tracks allowed,
       // update the number of tracks to be written

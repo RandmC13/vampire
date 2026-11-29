@@ -471,6 +471,18 @@ The parameter can be also parsed via the key \textit{hamr:track-width}.
 Defines the spacing between the edges of the system along y (cross-track) and the written bit pattern
 in the program \textit{hamr-simulation} with default units of Angstrom and a default value of 0 nm.
 
+{\zicf hamr:lead-in-length = float [default $0.0$ nm]}\phantomsection\addcontentsline{toc}{subsubsection}{hamr:lead-in-length}
+Defines the distance along x (down-track) from the start of the system to the start of the first bit of each track
+in the program \textit{hamr-simulation} with default units of Angstrom and a default value of 0 nm. The head crosses it
+with the field off before the first bit, and the bits per track fill the length left. A grain sets its direction behind
+the laser centre, where it has cooled through its freezing temperature $T_\mathrm{f}$, so each bit is recorded a distance
+$\sigma_x \sqrt{2 \ln[(T_\mathrm{max} - T_\mathrm{min})/(T_\mathrm{f} - T_\mathrm{min})]}$ upstream of where the head writes
+it (on the track centre, with $\sigma_x$ the standard deviation of the laser profile along x and $T_\mathrm{min}$,
+$T_\mathrm{max}$ the \textit{sim:minimum-temperature} and \textit{sim:maximum-temperature}); without a lead-in the first bit of
+each track is then partly or wholly off the system. A lead-in of half \textit{hamr:laser-FWHM-x} keeps it on the system for
+any freezing temperature above $(T_\mathrm{min} + T_\mathrm{max})/2$. A simulation continued from a checkpoint
+(\textit{sim:load-checkpoint = continue}) must use the lead-in it started with.
+
 {\zicf hamr:track-order = int list [default tracks in order]}\phantomsection\addcontentsline{toc}{subsubsection}{hamr:track-order}
 In the program \textit{hamr-simulation}, the order in which the tracks are written, as a comma separated list of track numbers, where track 1 is the track nearest $y = 0$. Every track of the system must be listed exactly once, for example \textit{hamr:track-order = 2,1,3} writes the middle of three tracks first and then its neighbours, for measurements of the interference between adjacent tracks. The bits of \textit{hamr:bit-sequence} belong to the tracks in order of their position (the first \textit{bits per track} bits to track 1, and so on), whatever the order in which the tracks are written. By default the tracks are written in order of their position.
 
@@ -713,7 +725,7 @@ The desired number of bits to be written and bit sequence are defined via
 \textit{hamr:bit-size}/\textit{hamr:bit-length} and \textit{hamr:track-size}/\textit{hamr:track-width} set the bit
 dimension in down-track and cross-track respectively.
 The margin between the edge of the system and the written tracks in cross-track is specified via
-\textit{hamr:track-padding}, while \textit{hamr:NPS}/\textit{hamr:NFT-to-pole-spacing}
+\textit{hamr:track-padding}, the distance down-track before the first bit of each track via \textit{hamr:lead-in-length}, while \textit{hamr:NPS}/\textit{hamr:NFT-to-pole-spacing}
 set the shift between the centre of application of the external field and temperature pulse.
 
 {\zicf sim:enable-fmr-field}\phantomsection\addcontentsline{toc}{subsection}{sim:enable-fmr-field}

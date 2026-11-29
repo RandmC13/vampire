@@ -59,6 +59,7 @@ namespace hamr{
       double H_fall_time = 1.0e-12;
       double NPS = 0.0; // NFT to pole spacing
       double track_padding = 0.0;
+      double lead_in_length = 0.0; // A; distance from the start of the system to the first bit
       std::vector<int> track_order; // tracks (counted from 0) in the order they are written; empty: in order of position
       bool save_track_states = false;
       std::vector<int> bit_sequence;
@@ -92,6 +93,7 @@ namespace hamr{
       // state for continuing from a checkpoint (checkpoint.cpp)
       bool resume_state_loaded = false;
       double resume_head_position_x = 0.0;
+      double resume_lead_in_length = 0.0; // A; hamr:lead-in-length of the simulation that wrote the checkpoint
       double resume_H_applied = 0.0;
       uint64_t resume_steps = 0;
 
