@@ -17,14 +17,15 @@
 # --dry-run the same jobs run on a 40 nm long film with a fast head on the
 # gpu_short (one A40) and test partitions, to check the chain first. With
 # --test they write two tracks on a 77.6 nm wide film, TEST_LENGTH nm long
-# (default 100), with the physics of the run (one write job of at most 4
-# hours; about 2.5 hours at 100 nm on 2 H100), on TEST_GPUS: h100:N (default
+# (default 100), with the physics and output of the run (write jobs of at most
+# TEST_HOURS hours, default 4; about 2.5 hours at 100 nm on 2 H100), on TEST_GPUS: h100:N (default
 # h100:2) or a40:N on one node, or a40:6 on two nodes.
 #
 # Usage (from the vampire checkout on a Viking login node):
 #   test/viking/capped-submit.sh [--dry-run | --test] [commit]      (default: HEAD)
 # Environment: WORK (default ~/scratch/vampire-benchmarks; not on the file
-# system of the home directory), SEGMENTS, TEST_GPUS, TEST_LENGTH, MODULES.
+# system of the home directory), SEGMENTS, TEST_GPUS, TEST_LENGTH, TEST_HOURS
+# (time limit of the test's write, default 4), MODULES.
 #------------------------------------------------------------------------------
 set -eu
 cd "$(dirname "$0")"
@@ -66,7 +67,7 @@ elif [ $mode = test ]; then
       h100:[12]) write="--partition=gpuplus --nodes=1 --ntasks-per-node=${gpus#*:} --gres=gpu:${gpus#*:}" ;;
       *) echo "Error: TEST_GPUS must be h100:1, h100:2, a40:1 to a40:3 or a40:6"; exit 1 ;;
    esac
-   write+=" --time=04:00:00"
+   write+=" --time=${TEST_HOURS:-4}:00:00"
    read="--partition=nodes --nodes=1 --ntasks-per-node=96 --time=01:00:00"
    segments=${SEGMENTS:-1}
 else

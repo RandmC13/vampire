@@ -30,12 +30,12 @@ exchange:interaction-range = 1.0
 exchange:function = shell
 
 #------------------------------------------------------------------------------
-# System dimensions: x down-track (681 nm), y cross-track (3 tracks of 21.8 nm
+# System dimensions: x down-track (951 nm), y cross-track (3 tracks of 21.8 nm
 # and a 16 nm guard band on each side), z 10 nm grains + 2 nm cap on each grain
 # (grain height 12 nm) + 4 nm gap + 1 nm sensor
 #------------------------------------------------------------------------------
 dimensions:unit-cell-size = 10.0 !A
-dimensions:system-size-x = 681 !nm
+dimensions:system-size-x = 951 !nm
 dimensions:system-size-y = 99.4 !nm
 dimensions:system-size-z = 17 !nm
 

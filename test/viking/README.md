@@ -132,13 +132,13 @@ home, where hamrvis's viewer tests pick them up from `bundles/h3-scale-window` a
 
 ## Capped three-track HAMR run
 
-A 681 x 99.4 x 17 nm granular FePt film, each grain with a 2 nm Co3Pt-like cap,
+A 951 x 99.4 x 17 nm granular FePt film, each grain with a 2 nm Co3Pt-like cap,
 and a non-magnetic sensor layer 4 nm above the caps (inputs in `capped/`):
-three tracks of 68 bits (PRBS5) written in the order 2, 1, 3 at 22 m/s with
+three tracks of 93 bits (PRBS5) written in the order 2, 1, 3 at 22 m/s with
 the active window, and the read-back field in the sensor layer after each track.
 
     test/viking/capped-submit.sh --dry-run    # 40 nm film, fast head, gpu_short and test partitions
-    test/viking/capped-submit.sh --test       # two tracks on a 77.6 nm wide film (TEST_LENGTH nm, default 100), physics of the run, TEST_GPUS (default h100:2)
+    test/viking/capped-submit.sh --test       # two tracks on a 77.6 nm wide film (TEST_LENGTH nm, default 100), physics and output of the run, TEST_GPUS (default h100:2), TEST_HOURS (time limit, default 4)
     test/viking/capped-submit.sh              # the run
 
 - `capped-write.job`: the write on one node with 2 H100 GPUs, multi-GPU version in
@@ -155,4 +155,4 @@ the active window, and the read-back field in the sensor layer after each track.
 - `capped-collect.sh`: packs logs, time series, grain files, snapshot meta
   files and the read-back fields (not the checkpoints or spin data).
 
-Results in `$WORK/capped`; about 30 GB of scratch at the end.
+Results in `$WORK/capped`; about 370 GB of scratch at the end (window snapshots every 50 ps).

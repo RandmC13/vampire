@@ -43,15 +43,16 @@ build(){
 # stage_dir <stage> <directory>: a new run directory with the input and material file of <stage> (write or
 # read); the dry run shortens the film to 40 nm (two bits per track), moves the head at 2000 m/s and writes
 # checkpoints and snapshots more often; the test writes two tracks on a 77.6 nm wide film (2 tracks of 21.8 nm
-# and the guard bands) of TEST_LENGTH nm (default 100: 9 bits per track), track 1 and then its neighbour, track 2,
-# each with the first bits of its sequence in the run, with the physics of the run, and a spin snapshot every 0.25 ns
+# and the guard bands) of TEST_LENGTH nm (default 100: 7 bits per track after the lead-in), track 1 and then its neighbour, track 2,
+# each with the first bits of its sequence in the run, with the physics and output of the run
 stage_dir(){
    mkdir -p $2
    cp $INPUTS/$1/* $2/
    if [ $MODE = test ]; then
       local length=${TEST_LENGTH:-100}
-      # bits per track as the hamr module counts them: floor((length - 1 A)/bit size)
-      local n=$(( (length*10 - 1) / 100 )) per_track seq
+      # bits per track as the hamr module counts them: floor((length - 1 A - lead-in)/bit size), lead-in in nm
+      local lead=$(sed -n 's/^hamr:lead-in-length = \([0-9]*\) !nm.*/\1/p' $2/input)
+      local n=$(( (length*10 - 1 - ${lead:-0}*10) / 100 )) per_track seq
       printf '%s\n' "" "# test: two tracks of $n bits on a $length x 77.6 nm film" \
          "dimensions:system-size-x = $length !nm" "dimensions:system-size-y = 77.6 !nm" >> $2/input
       if [ $1 = write ]; then
@@ -60,7 +61,7 @@ stage_dir(){
          seq=$(sed -n 's/^hamr:bit-sequence = //p' $2/input | awk -F, -v n=$n -v p=$per_track \
             '{ s = $1; for(i = 2; i <= n; i++) s = s "," $i; for(i = 1; i <= n; i++) s = s "," $(p + i); print s }')
          printf '%s\n' "hamr:number-of-bits = $((2*n))" "hamr:bit-sequence = $seq" \
-            "hamr:track-order = 1,2" "config:atoms-output-rate = 250000" >> $2/input
+            "hamr:track-order = 1,2" >> $2/input
       fi
    fi
    if [ $MODE = dry-run ]; then

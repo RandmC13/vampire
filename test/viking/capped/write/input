@@ -1,7 +1,7 @@
 #------------------------------------------------------------------------------
-# Capped three-track HAMR write: 681 x 99.4 x 17 nm granular FePt film (5 nm
+# Capped three-track HAMR write: 951 x 99.4 x 17 nm granular FePt film (5 nm
 # grains, each with a 2 nm Co3Pt-like cap, sensor layer 4 nm above the caps for
-# the read), three tracks of 68 bits (PRBS5) written in the order 2, 1, 3 at
+# the read), three tracks of 93 bits (PRBS5) written in the order 2, 1, 3 at
 # 22 m/s, the state after each track saved for the read-back (capped-read.job).
 #------------------------------------------------------------------------------
 
@@ -30,13 +30,13 @@ exchange:interaction-range = 1.0
 exchange:function = shell
 
 #------------------------------------------------------------------------------
-# System dimensions: x down-track (681 nm: 68 bits of 10 nm), y cross-track
+# System dimensions: x down-track (951 nm: a 20 nm lead-in and 93 bits of 10 nm), y cross-track
 # (3 tracks of 21.8 nm and a 16 nm guard band on each side), z 10 nm grains +
 # 2 nm cap (grain height 12 nm, so that the cap follows the rounded grain top) +
 # 4 nm gap + 1 nm sensor
 #------------------------------------------------------------------------------
 dimensions:unit-cell-size = 10.0 !A
-dimensions:system-size-x = 681 !nm
+dimensions:system-size-x = 951 !nm
 dimensions:system-size-y = 99.4 !nm
 dimensions:system-size-z = 17 !nm
 
@@ -70,10 +70,10 @@ sim:save-checkpoint-rate = 250000
 # one track; field box 4 x the bit and 4 x the track (40 x 87 nm) 10 nm behind
 # the spot, field rise and fall 0.1 ns, bits of 10 nm (2 grain pitches) on
 # tracks of 21.8 nm (4.5 grain pitches). Bits: PRBS5 (x^5 + x^3 + 1), each track
-# 3 lead-in bits, two periods (62 bits) and 3 trailing bits of one continuous
-# cyclic sequence, shifted by 0, 10 and 21 bits on tracks 1, 2 and 3. Bits
-# freeze about 11 nm behind their nominal cell, so the first bit of a track
-# lands off the film; the lead-in and trailing bits are not data.
+# three periods (93 bits) of one continuous cyclic sequence, shifted by 0, 10
+# and 21 bits on tracks 1, 2 and 3. Bits freeze about 12 nm behind their
+# nominal cell, so the bits start after a lead-in of half the laser FWHM
+# (20 nm), which keeps the first bit on the film.
 #------------------------------------------------------------------------------
 hamr:head-speed = 22 !m/s
 hamr:laser-FWHM-x = 40 !nm
@@ -86,15 +86,16 @@ hamr:field-fall-time = 1.0e-10 !s
 hamr:bit-size = 10 !nm
 hamr:track-size = 21.8 !nm
 hamr:track-padding = 16 !nm
-hamr:number-of-bits = 204
+hamr:number-of-bits = 279
 hamr:bit-sequence-type = user-defined
-hamr:bit-sequence = 1,-1,-1,1,1,1,1,1,-1,-1,-1,1,1,-1,1,1,1,-1,1,-1,1,-1,-1,-1,-1,1,-1,-1,1,-1,1,1,-1,-1,1,1,1,1,1,-1,-1,-1,1,1,-1,1,1,1,-1,1,-1,1,-1,-1,-1,-1,1,-1,-1,1,-1,1,1,-1,-1,1,1,1,-1,1,1,-1,1,1,1,-1,1,-1,1,-1,-1,-1,-1,1,-1,-1,1,-1,1,1,-1,-1,1,1,1,1,1,-1,-1,-1,1,1,-1,1,1,1,-1,1,-1,1,-1,-1,-1,-1,1,-1,-1,1,-1,1,1,-1,-1,1,1,1,1,1,-1,-1,-1,1,1,-1,1,1,-1,-1,-1,-1,1,-1,-1,1,-1,1,1,-1,-1,1,1,1,1,1,-1,-1,-1,1,1,-1,1,1,1,-1,1,-1,1,-1,-1,-1,-1,1,-1,-1,1,-1,1,1,-1,-1,1,1,1,1,1,-1,-1,-1,1,1,-1,1,1,1,-1,1,-1,1,-1,-1,-1,-1,1,-1
+hamr:lead-in-length = 20 !nm
+hamr:bit-sequence = 1,1,1,1,1,-1,-1,-1,1,1,-1,1,1,1,-1,1,-1,1,-1,-1,-1,-1,1,-1,-1,1,-1,1,1,-1,-1,1,1,1,1,1,-1,-1,-1,1,1,-1,1,1,1,-1,1,-1,1,-1,-1,-1,-1,1,-1,-1,1,-1,1,1,-1,-1,1,1,1,1,1,-1,-1,-1,1,1,-1,1,1,1,-1,1,-1,1,-1,-1,-1,-1,1,-1,-1,1,-1,1,1,-1,-1,-1,1,1,1,-1,1,-1,1,-1,-1,-1,-1,1,-1,-1,1,-1,1,1,-1,-1,1,1,1,1,1,-1,-1,-1,1,1,-1,1,1,1,-1,1,-1,1,-1,-1,-1,-1,1,-1,-1,1,-1,1,1,-1,-1,1,1,1,1,1,-1,-1,-1,1,1,-1,1,1,1,-1,1,-1,1,-1,-1,-1,-1,1,-1,-1,1,-1,1,1,-1,-1,1,1,1,1,1,-1,-1,-1,1,1,-1,1,-1,-1,1,-1,1,1,-1,-1,1,1,1,1,1,-1,-1,-1,1,1,-1,1,1,1,-1,1,-1,1,-1,-1,-1,-1,1,-1,-1,1,-1,1,1,-1,-1,1,1,1,1,1,-1,-1,-1,1,1,-1,1,1,1,-1,1,-1,1,-1,-1,-1,-1,1,-1,-1,1,-1,1,1,-1,-1,1,1,1,1,1,-1,-1,-1,1,1,-1,1,1,1,-1,1,-1,1,-1,-1,-1
 hamr:track-order = 2,1,3
 hamr:save-track-states
 hamr:active-window
 
 #------------------------------------------------------------------------------
-# Data output: every 10 ps; spin snapshots every 1 ns (window snapshots) and
+# Data output: every 10 ps; spin snapshots every 50 ps (window snapshots) and
 # after each track
 #------------------------------------------------------------------------------
 output:column-headers
@@ -115,4 +116,4 @@ grain:output-rate = 10000
 config:atoms
 config:output-format = binary
 config:output-mode = file-per-process
-config:atoms-output-rate = 1000000
+config:atoms-output-rate = 50000
