@@ -20,5 +20,3 @@ WORK=${WORK:-$HOME/scratch/vampire-benchmarks}
 # GPU architectures compiled into the benchmark binaries: A40 (sm_86) and H100 (sm_90)
 GPU_ARCH="-gencode arch=compute_86,code=sm_86 -gencode arch=compute_90,code=sm_90"
 
-# benchmark versions: label -> commit (full hashes written by submit.sh)
-VERSIONS=(before after)

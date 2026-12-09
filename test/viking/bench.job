@@ -13,9 +13,11 @@
 #
 #------------------------------------------------------------------------------
 # One benchmark run per array task (submit with --partition=gpu or gpuplus and
-# --array=0-71, see submit.sh). The task index selects
-#    version (before/after) x repeat (3) x precision (dp/sp) x case (6),
-# with the two versions adjacent so they run under similar node conditions.
+# --array=0-<n-1>, see submit.sh and ladder-submit.sh). The task index selects
+#    version (as listed in $WORK/commits.txt) x repeat (3) x precision (dp/sp) x case,
+# with the versions adjacent so they run under similar node conditions:
+# n = versions x 3 x 2 x cases (72 for two versions and the six default cases).
+# CASES (space-separated) replaces the default case list.
 #
 # Cases are the validation benchmarks; "thermal-perf@L" is thermal-perf with
 # a lateral size of L x L nm (6 nm thick) instead of 41 x 30 nm.
@@ -25,15 +27,17 @@
 #------------------------------------------------------------------------------
 source $REPO/test/viking/common.sh
 
-cases=(hamr-perf thermal-perf thermal-perf@5 thermal-perf@10 thermal-perf@20 thermal-perf@100)
+cases=(${CASES:-hamr-perf thermal-perf thermal-perf@5 thermal-perf@10 thermal-perf@20 thermal-perf@100})
+mapfile -t versions < <(awk '{ print $1 }' $WORK/commits.txt)
+nv=${#versions[@]}
 precisions=(dp sp)
 repeats=3
 
 i=$SLURM_ARRAY_TASK_ID
-version=${VERSIONS[i % 2]}
-repeat=$(( i / 2 % repeats ))
-pr=${precisions[i / (2 * repeats) % 2]}
-case=${cases[i / (4 * repeats)]}
+version=${versions[i % nv]}
+repeat=$(( i / nv % repeats ))
+pr=${precisions[i / (nv * repeats) % 2]}
+case=${cases[i / (2 * nv * repeats)]}
 
 commit=$(awk -v v=$version '$1 == v { print $2 }' $WORK/commits.txt)
 partition=$SLURM_JOB_PARTITION
