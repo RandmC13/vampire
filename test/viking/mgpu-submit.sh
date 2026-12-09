@@ -15,7 +15,8 @@
 #
 # Usage (from the vampire checkout on a Viking login node):
 #   test/viking/mgpu-submit.sh [commit]      (default: HEAD)
-# Environment: WORK (default ~/scratch/vampire-benchmarks), NODES, MODULES.
+# Environment: WORK (default ~/scratch/vampire-benchmarks), NODES, MODULES,
+# CHECK_ONLY=1 (submit the check without the scaling runs).
 #------------------------------------------------------------------------------
 set -eu
 cd "$(dirname "$0")"
@@ -40,6 +41,6 @@ a40="--partition=gpu --nodes=$nodes --ntasks-per-node=3 --gres=gpu:3"
 h100="--partition=gpuplus --nodes=1 --ntasks-per-node=2 --gres=gpu:2"
 for shape in "$a40" "$h100"; do
    check=$(sbatch $opts $shape mgpu-check.job)
-   sbatch $opts $shape --dependency=afterok:$check mgpu-scaling.job
+   [[ ${CHECK_ONLY:-0} == 1 ]] || sbatch $opts $shape --dependency=afterok:$check mgpu-scaling.job
 done
 echo "Submitted. Monitor with: squeue --me    Collect with: test/viking/mgpu-collect.sh"
