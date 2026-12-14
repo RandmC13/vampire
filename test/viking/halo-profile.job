@@ -1,0 +1,82 @@
+#!/usr/bin/env bash
+#SBATCH --job-name=vampire-halo-profile
+#SBATCH --account=VIKING_ACCOUNT
+#SBATCH --nodes=1
+#SBATCH --ntasks-per-node=2
+#SBATCH --gres=gpu:2
+#SBATCH --cpus-per-task=8
+#SBATCH --mem=96G
+#SBATCH --time=0-01:00:00
+#------------------------------------------------------------------------------
+#
+#   This file is part of the VAMPIRE open source package under the
+#   Free BSD licence (see licence file for details).
+#
+#------------------------------------------------------------------------------
+# Nsight Systems profiles of the multi-GPU version on one and on two GPUs of one
+# node, to measure the cost of the halo exchange per time step directly:
+#
+#    thermal-perf at 100 x 100 nm (1.36M atoms) and hamr-perf (168k atoms),
+#    double precision, 1 and 2 ranks, each rank profiled separately
+#
+# Built from commit COMMIT (default: HEAD of the checkout it is submitted from).
+# Results in $WORK/halo-profile/<partition>/<case>-np<ranks>/: report-<rank>.sqlite,
+# summary tables, log (with the halo times every rank reports) and time.txt.
+#
+# Submit from test/viking (after replacing VIKING_ACCOUNT), on both GPU types:
+#    export WORK=${WORK:-$HOME/scratch/vampire-benchmarks}; mkdir -p $WORK/halo-profile/logs
+#    for p in gpu gpuplus; do
+#       sbatch --partition=$p --export=ALL,REPO=$(git rev-parse --show-toplevel),WORK=$WORK,COMMIT=e65d112c \
+#              --output=$WORK/halo-profile/logs/%x-%j.log halo-profile.job
+#    done
+#------------------------------------------------------------------------------
+module purge
+module load ${MODULES:-CUDA/12.9.0 OpenMPI/4.1.5-GCC-12.3.0}
+set -u
+: ${REPO:?REPO is not set, see the submit command above}
+: ${WORK:?WORK is not set, see the submit command above}
+export MPIRUN=$REPO/test/viking/mgpu-launch.sh
+command -v nsys > /dev/null || PATH=$(ls -d ${EBROOTCUDA:-}/nsight-systems*/bin 2> /dev/null | tail -n 1):$PATH
+command -v nsys > /dev/null || { echo "nsys not found"; exit 1; }
+{ module list; nvcc --version | tail -n 2; nsys --version; nvidia-smi -L; } 2>&1
+
+partition=$SLURM_JOB_PARTITION
+P=$WORK/halo-profile/$partition
+mkdir -p $P
+commit=$(git -C $REPO rev-parse ${COMMIT:-HEAD})
+echo "$commit" > $P/commit.txt
+
+# private copy of the sources at the commit, built in place
+src=$P/src-$SLURM_JOB_ID
+rm -rf $src; mkdir -p $src
+git -C $REPO archive $commit | tar -x -C $src
+make -C $src -j$(nproc) cuda-multigpu CUDA_ARCH=-arch=native CUDA_PR=-DCUDA_DP > $P/build.log 2>&1 \
+   || { tail -n 30 $P/build.log; exit 1; }
+bin=$P/vampire-mgpu-dp
+mv $src/vampire-cuda-multigpu $bin
+
+for case in thermal-perf@100x100 hamr-perf; do
+   for n in 1 2; do
+      dir=$P/$case-np$n
+      rm -rf $dir; mkdir -p $dir
+      cp $src/developers/test/validation/cases/${case%@*}/* $dir/; rm -f $dir/case.json
+      if [[ $case == *@* ]]; then
+         size=${case#*@}
+         sed -i -e "s/^dimensions:system-size-x.*/dimensions:system-size-x = ${size%x*} !nm/" \
+                -e "s/^dimensions:system-size-y.*/dimensions:system-size-y = ${size#*x} !nm/" $dir/input
+      fi
+      start=$(date +%s)
+      ( cd $dir && MPI_OPTS="--map-by ppr:$n:node" $MPIRUN -np $n nsys profile --trace=cuda,osrt \
+           --sample=none --force-overwrite=true --export=sqlite \
+           --output=$dir/report-%q{OMPI_COMM_WORLD_RANK} $bin > log 2>&1 )
+      echo "$case np$n: exit $?, $(( $(date +%s) - start )) s" | tee $dir/time.txt
+      grep -h -e 'Simulation run time' -e '^Multi-GPU rank' $dir/log | tee -a $dir/time.txt
+      for r in $dir/report-*.nsys-rep; do
+         nsys stats --report cuda_gpu_kern_sum,cuda_gpu_mem_time_sum,cuda_api_sum --format csv \
+            --output ${r%.nsys-rep} $r > ${r%.nsys-rep}-stats.log 2>&1
+      done
+      rm -f $dir/*.data $dir/*.meta
+   done
+done
+rm -rf $src
+ls -l $P/*
