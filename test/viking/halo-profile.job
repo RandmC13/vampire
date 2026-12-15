@@ -16,8 +16,12 @@
 # Nsight Systems profiles of the multi-GPU version on one and on two GPUs of one
 # node, to measure the cost of the halo exchange per time step directly:
 #
-#    thermal-perf at 100 x 100 nm (1.36M atoms) and hamr-perf (168k atoms),
+#    hamr-perf (168k atoms) and thermal-perf at 100 x 100 nm (1.36M atoms),
 #    double precision, 1 and 2 ranks, each rank profiled separately
+#
+# Only CUDA is traced: with OS runtime tracing as well, two ranks stopped making
+# progress before the end of the run. Each run is limited to RUN_LIMIT (default
+# 10 minutes), so that one run that does not finish leaves time for the others.
 #
 # Built from commit COMMIT (default: HEAD of the checkout it is submitted from).
 # Results in $WORK/halo-profile/<partition>/<case>-np<ranks>/: report-<rank>.sqlite,
@@ -55,7 +59,7 @@ make -C $src -j$(nproc) cuda-multigpu CUDA_ARCH=-arch=native CUDA_PR=-DCUDA_DP >
 bin=$P/vampire-mgpu-dp
 mv $src/vampire-cuda-multigpu $bin
 
-for case in thermal-perf@100x100 hamr-perf; do
+for case in hamr-perf thermal-perf@100x100; do
    for n in 1 2; do
       dir=$P/$case-np$n
       rm -rf $dir; mkdir -p $dir
@@ -66,7 +70,7 @@ for case in thermal-perf@100x100 hamr-perf; do
                 -e "s/^dimensions:system-size-y.*/dimensions:system-size-y = ${size#*x} !nm/" $dir/input
       fi
       start=$(date +%s)
-      ( cd $dir && MPI_OPTS="--map-by ppr:$n:node" $MPIRUN -np $n nsys profile --trace=cuda,osrt \
+      ( cd $dir && MPI_OPTS="--map-by ppr:$n:node" timeout ${RUN_LIMIT:-10m} $MPIRUN -np $n nsys profile --trace=cuda \
            --sample=none --force-overwrite=true --export=sqlite \
            --output=$dir/report-%q{OMPI_COMM_WORLD_RANK} $bin > log 2>&1 )
       echo "$case np$n: exit $?, $(( $(date +%s) - start )) s" | tee $dir/time.txt
